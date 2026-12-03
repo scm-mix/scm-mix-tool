@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="utf-8">
+<title>SCM Concrete Mix Tool</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a research decision-support tool shown in a PhD thesis
+   IDEA a calm laboratory instrument panel: inputs left, readings right
+   PICTURE the 90% conformal interval drawn as a scale with prediction and lower bound
+   COLOUR white ground, deep blue ink #163F63, light blue fields #EAF3FB, one blue accent #1E5A8C
+   TYPE Inter throughout, weight contrast only
+   LAYOUT laptop: inputs 380px left, results right; phone: stacked, inputs then results */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1724);--ink:light-dark(#1f2a37,#e6edf5);--muted:light-dark(#4a5b6e,#a9b8c8);--head:light-dark(#163f63,#cfe3f6);--acc:light-dark(#1e5a8c,#7fb4e6);--tint:light-dark(#eaf3fb,#13263a);--tint2:light-dark(#f7fafd,#101e2e);--line:light-dark(#c9ddf0,#2a4560);--rule:light-dark(#e3ecf5,#1f3448);--ok:light-dark(#1d6b3f,#7fd3a1);--warn:light-dark(#9a3412,#f5a97f);--bar:light-dark(#b9d6ef,#2c5a83);--grey:light-dark(#c9d3dd,#3a4757)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+.pad{padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+header{background:var(--tint);border-bottom:1px solid var(--line);padding-block:18px;display:flex;flex-wrap:wrap;gap:6px 24px;align-items:end;justify-content:space-between}
+h1{margin:0;font-size:clamp(20px,2.4vw,26px);line-height:1.15;color:var(--head);font-weight:700}
+header p{margin:2px 0 0;font-size:13px;color:var(--muted)}
+nav{display:flex;flex-wrap:wrap;gap:2px;border-bottom:1px solid var(--rule)}
+nav a{padding:13px 16px;font-size:14px;font-weight:500;color:var(--muted);text-decoration:none;border-bottom:3px solid transparent}
+nav a[aria-current=page]{color:var(--acc);font-weight:600;border-bottom-color:var(--acc)}
+main{padding-block:24px;max-width:1320px}
+.grid{display:grid;grid-template-columns:minmax(0,370px) minmax(0,1fr);gap:24px;align-items:start}
+.panel{border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+h2{margin:0 0 12px;font-size:16px;font-weight:600;color:var(--head)}
+h3{margin:0 0 10px;font-size:14px;font-weight:600;color:var(--head)}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px}
+label{display:block;font-size:12.5px;color:var(--muted);margin-bottom:3px}
+input[type=number]{width:100%;height:40px;border:1px solid var(--line);border-radius:6px;padding:0 10px;font:inherit;font-size:16px;background:var(--bg);color:var(--ink)}
+input:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+button{height:42px;padding:0 16px;border-radius:6px;font:inherit;font-size:14px;font-weight:600;cursor:pointer;border:1px solid var(--line);background:var(--bg);color:var(--acc)}
+button.pri{background:var(--acc);border-color:var(--acc);color:light-dark(#fff,#0d1724);flex:1}
+button:hover{filter:brightness(.95)}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.card{border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card.key{border:2px solid var(--acc);background:var(--tint)}
+.card p{margin:0;font-size:12.5px;color:var(--muted)}
+.card .v{margin-top:4px;font-size:clamp(22px,2.6vw,28px);font-weight:700;color:var(--ink);white-space:nowrap}
+.card.key .v,.card.key p{color:var(--head)}
+.card .v small{font-size:13px;font-weight:500;color:var(--muted)}
+.ad{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:16px;font-weight:600}
+.stack-gap{display:grid;gap:14px}
+.scale{position:relative;height:40px;margin:8px 0 4px}
+.scale .track{position:absolute;left:0;right:0;top:17px;height:6px;border-radius:3px;background:var(--tint2);border:1px solid var(--rule)}
+.scale .band{position:absolute;top:12px;height:16px;border-radius:8px;background:var(--bar);border:1px solid var(--acc)}
+.scale .mk{position:absolute;top:5px;width:3px;height:30px;border-radius:2px;transform:translateX(-1px)}
+.legend{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--muted)}
+.ticks{display:flex;justify-content:space-between;font-size:12px;color:var(--muted)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th{background:var(--tint);color:var(--head);font-weight:600;text-align:right;padding:9px 10px;white-space:nowrap;position:sticky;top:0}
+td{padding:8px 10px;border-top:1px solid var(--rule);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+.scroll{overflow:auto;border:1px solid var(--line);border-radius:10px}
+.tall{max-height:330px}
+tbody tr.sel td{background:var(--tint);color:var(--head);font-weight:600}
+tbody.click tr{cursor:pointer}
+tbody.click tr:hover td{background:var(--tint2)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mini{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.mini div{background:var(--tint2);border-radius:6px;padding:7px 10px;font-size:12px;color:var(--muted)}
+.mini b{display:block;font-size:14.5px;color:var(--ink);font-weight:600}
+.facts{display:flex;flex-wrap:wrap;gap:6px 24px;margin-top:12px;font-size:13.5px}
+.facts span span{color:var(--muted)}
+fieldset{border:0;margin:14px 0 0;padding:0;display:grid;gap:6px}
+legend{font-size:12.5px;color:var(--muted);margin-bottom:4px}
+.radio{display:flex;align-items:center;gap:8px;font-size:14.5px;color:var(--ink)}
+.radio input{width:18px;height:18px;accent-color:var(--acc)}
+.hbar{display:grid;grid-template-columns:110px minmax(0,1fr) 64px;gap:10px;align-items:center;font-size:13px;margin-top:6px}
+.hbar div{height:18px;border-radius:3px}
+.hbar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.warn{border:1px solid var(--warn);color:var(--warn);background:light-dark(#fff7f2,#2a1810);border-radius:8px;padding:10px 14px;font-size:13.5px}
+.note{font-size:13px;color:var(--muted)}
+footer{border-top:1px solid var(--rule);background:var(--tint2);padding-block:12px;font-size:12.5px;color:var(--muted)}
+footer b{color:var(--head)}
+.loading{padding:40px 0;color:var(--muted)}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.cards{grid-template-columns:minmax(0,1fr)}.two{grid-template-columns:minmax(0,1fr)}.mini{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:12.5px}th,td{padding:6px 6px}.hbar{grid-template-columns:90px minmax(0,1fr) 56px}}
+</style>
+</head>
+<body style="margin:0">
+
+<header class="pad">
+  <div>
+    <h1>SCM-Blended Concrete Mix Design Tool</h1>
+    <p>Reliability-aware prediction and optimisation of 28-day compressive strength, cost and embodied CO<sub>2</sub></p>
+  </div>
+  <p>CatBoost surrogate · split conformal prediction (90%) · kNN applicability domain</p>
+</header>
+<nav class="pad" aria-label="Tool sections">
+  <a href="#check" id="t-check">Check a Mix</a>
+  <a href="#recommend" id="t-recommend">Recommend a Mix</a>
+  <a href="#compare" id="t-compare">Compare with OPC</a>
+</nav>
+
+<main class="pad">
+  <p class="loading" id="loading">Loading model and data…</p>
+
+  <section id="v-check" hidden>
+    <div class="grid">
+      <form class="panel" id="mixform" aria-labelledby="h-inp">
+        <h2 id="h-inp">Mixture proportions (kg/m³)</h2>
+        <div class="fields" id="fields"></div>
+        <div class="btns">
+          <button class="pri" type="submit">Evaluate mix</button>
+          <button type="button" id="reset">Reset</button>
+        </div>
+      </form>
+      <div class="stack-gap" aria-live="polite">
+        <h2 style="margin:0">Results</h2>
+        <div id="oodwarn" class="warn" hidden>This mix lies outside the applicability domain of the training data. The prediction and interval below are not reliable.</div>
+        <div class="cards">
+          <div class="card"><p>Predicted strength</p><div class="v" id="r-pred"></div></div>
+          <div class="card key"><p>Lower bound strength (CS<sub>LB</sub>, 90%)</p><div class="v" id="r-lb"></div></div>
+          <div class="card"><p>Applicability domain</p><div class="ad" id="r-ad"></div></div>
+        </div>
+        <div class="panel">
+          <h3>90% prediction interval (MPa)</h3>
+          <div class="scale" id="scale"></div>
+          <div class="ticks" id="ticks"></div>
+          <div class="legend" id="leg" style="margin-top:8px"></div>
+        </div>
+        <div class="two">
+          <div class="card"><p>Material cost</p><div class="v" id="r-cost"></div></div>
+          <div class="card"><p>Embodied CO<sub>2</sub></p><div class="v" id="r-co2"></div></div>
+        </div>
+        <div class="scroll">
+          <table><thead><tr><th>Engineering check</th><th>Value</th></tr></thead><tbody id="r-checks"></tbody></table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-recommend" hidden>
+    <div class="grid">
+      <form class="panel" id="recform" aria-labelledby="h-req">
+        <h2 id="h-req">Design requirement</h2>
+        <label for="target">Minimum lower bound strength, CS<sub>LB</sub> (MPa)</label>
+        <input type="number" id="target" value="55" step="0.5" min="0">
+        <fieldset>
+          <legend>Selection priority</legend>
+          <label class="radio"><input type="radio" name="pr" value="bal" checked> Balanced (TOPSIS)</label>
+          <label class="radio"><input type="radio" name="pr" value="cost"> Lowest cost</label>
+          <label class="radio"><input type="radio" name="pr" value="co2"> Lowest embodied CO<sub>2</sub></label>
+        </fieldset>
+        <div class="btns"><button class="pri" type="submit">Find mixtures</button></div>
+      </form>
+      <div class="stack-gap">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;align-items:baseline">
+          <h2 style="margin:0">Pareto-front mixtures meeting the requirement</h2>
+          <p class="note" style="margin:0" id="count"></p>
+        </div>
+        <div class="scroll tall">
+          <table><thead><tr><th>Rank</th><th>Cement</th><th>Water</th><th>Fly ash</th><th>SF</th><th>GGBFS</th><th>SP</th><th>SCM %</th><th>CS<sub>pred</sub></th><th>CS<sub>LB</sub></th><th>Cost (Rs)</th><th>CO<sub>2</sub></th></tr></thead><tbody class="click" id="rec-body"></tbody></table>
+        </div>
+        <div class="panel" id="detail"></div>
+        <div class="btns" style="margin-top:0"><button type="button" id="tocompare">Compare this mix with OPC</button><button type="button" id="tocheck">Open this mix in Check a Mix</button></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-compare" hidden>
+    <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 16px;align-items:baseline;margin-bottom:14px">
+      <h2 style="margin:0" id="cmp-title"></h2>
+      <p class="note" style="margin:0">Masses in kg/m³</p>
+    </div>
+    <div id="cmp"></div>
+  </section>
+</main>
+
+<footer class="pad"><b>Note:</b> Valid for 28-day, cylinder-equivalent strength of concrete with fly ash, silica fume and GGBFS, within the applicability domain of the training data.</footer>
+
+<script>
+{
+const F=['Cement','Water','Coarse aggregate','Fine aggregate','Fly ash','Silica fume','GGBFS','Superplasticiser'];
+const REC=[136.83,148.00,870.64,898.72,56.39,0.50,241.39,1.59];
+let M,D,cur=REC.slice(),curLabel='the recommended mixture',recList=[],selIdx=0;
+const $=id=>document.getElementById(id);
+const f1=v=>v.toFixed(1),f0=v=>Math.round(v).toLocaleString('en-IN'),f2=v=>v.toFixed(2);
+
+function predict(xs){let s=0;for(const t of M.t){let i=0;for(let k=0;k<t.s.length;k++){if(Math.fround(xs[t.s[k][0]])>t.s[k][1])i|=(1<<k)}s+=t.v[i]}return M.sb[0]*s+M.sb[1][0]}
+function scale(x){return x.map((v,i)=>v*D.scale[i]+D.minv[i])}
+function dk(xs){const d=D.Xtr.map(r=>{let a=0;for(let i=0;i<8;i++)a+=(r[i]-xs[i])**2;return Math.sqrt(a)});d.sort((a,b)=>a-b);let s=0;for(let i=0;i<D.K;i++)s+=d[i];return s/D.K}
+function evaluate(x){
+  const xs=scale(x),p=predict(xs),d=dk(xs),hw=D.Q*(d+D.EPS);
+  const b=x[0]+x[4]+x[5]+x[6],agg=x[2]+x[3];
+  const vol=x[0]/3150+x[1]/1000+x[2]/2600+x[3]/2600+x[4]/2200+x[5]/2200+x[6]/2900+x[7]/1100;
+  return {p,lb:p-hw,ub:p+hw,d,inAD:d<=D.AD,cost:x.reduce((a,v,i)=>a+v*D.cost[i],0),co2:x.reduce((a,v,i)=>a+v*D.co2[i],0),
+    b,wb:b>0?x[1]/b:NaN,scm:b>0?(x[4]+x[5]+x[6])/b*100:NaN,spb:b>0?x[7]/b*100:NaN,fr:agg>0?x[3]/agg:NaN,vol};
+}
+
+function buildFields(){
+  $('fields').innerHTML=F.map((f,i)=>`<div><label for="x${i}">${f}</label><input type="number" id="x${i}" step="0.01" min="0" value="${REC[i].toFixed(2)}"></div>`).join('');
+}
+function readFields(){return F.map((_,i)=>parseFloat($('x'+i).value)||0)}
+function setFields(x){x.forEach((v,i)=>$('x'+i).value=v.toFixed(2))}
+
+function renderCheck(){
+  const x=readFields(),r=evaluate(x);cur=x;curLabel='the mix entered in Check a Mix';
+  $('r-pred').innerHTML=`${f1(r.p)} <small>MPa</small>`;
+  $('r-lb').innerHTML=`${f1(r.lb)} <small>MPa</small>`;
+  $('r-ad').innerHTML=r.inAD?`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span>Within domain</span>`:`<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 7v6M12 17h.01"/><circle cx="12" cy="12" r="10"/></svg><span>Outside domain</span>`;
+  $('r-ad').style.color=r.inAD?'var(--ok)':'var(--warn)';
+  $('oodwarn').hidden=r.inAD;
+  const lo=Math.max(0,Math.floor((Math.min(r.lb,r.p)-10)/10)*10),hi=Math.ceil((r.ub+10)/10)*10,pc=v=>((v-lo)/(hi-lo)*100).toFixed(2)+'%';
+  $('scale').innerHTML=`<div class="track"></div><div class="band" style="left:${pc(r.lb)};width:calc(${pc(r.ub)} - ${pc(r.lb)})"></div><div class="mk" style="left:${pc(r.lb)};background:var(--acc)"></div><div class="mk" style="left:${pc(r.p)};background:var(--ink)"></div>`;
+  const tk=[];for(let v=lo;v<=hi;v+=(hi-lo>80?20:10))tk.push(`<span>${v}</span>`);$('ticks').innerHTML=tk.join('');
+  $('leg').innerHTML=`<span>Lower bound ${f1(r.lb)}</span><span>Prediction ${f1(r.p)}</span><span>Upper bound ${f1(r.ub)}</span>`;
+  $('r-cost').innerHTML=`Rs ${f0(r.cost)} <small>per m³</small>`;
+  $('r-co2').innerHTML=`${f1(r.co2)} <small>kg CO<sub>2</sub>-eq per m³</small>`;
+  const rows=[['Water-to-binder ratio',f2(r.wb)+'<span style="display:none"></span>'],['Total binder (kg/m³)',f1(r.b)],['SCM replacement (%)',f1(r.scm)],['Superplasticiser (% of binder)',f2(r.spb)],['Fine / total aggregate',f2(r.fr)],['Absolute volume (m³)',r.vol.toFixed(3)]];
+  $('r-checks').innerHTML=rows.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('');
+}
+
+function renderRecommend(){
+  const tg=parseFloat($('target').value)||0,pr=document.querySelector('input[name=pr]:checked').value;
+  recList=D.par.filter(r=>r[9]>=tg);
+  if(pr==='bal')recList.sort((a,b)=>b[15]-a[15]);else if(pr==='cost')recList.sort((a,b)=>a[11]-b[11]);else recList.sort((a,b)=>a[12]-b[12]);
+  selIdx=0;
+  $('count').textContent=recList.length?`${recList.length} of ${D.par.length} Pareto mixtures · masses in kg/m³ · strengths in MPa`:'';
+  if(!recList.length){$('rec-body').innerHTML=`<tr><td colspan="12" style="text-align:left">No Pareto mixture reaches ${f1(tg)} MPa. The highest lower bound strength on the front is ${f1(Math.max(...D.par.map(r=>r[9])))} MPa.</td></tr>`;$('detail').innerHTML='';return}
+  drawRecTable();drawDetail();
+}
+function drawRecTable(){
+  $('rec-body').innerHTML=recList.map((r,i)=>`<tr data-i="${i}" class="${i===selIdx?'sel':''}"><td>${i+1}${i===0?' · recommended':''}</td><td>${f0(r[0])}</td><td>${f0(r[1])}</td><td>${f0(r[4])}</td><td>${f0(r[5])}</td><td>${f0(r[6])}</td><td>${f1(r[7])}</td><td>${f0(r[13])}</td><td>${f1(r[8])}</td><td>${f1(r[9])}</td><td>${f0(r[11])}</td><td>${f1(r[12])}</td></tr>`).join('');
+}
+function drawDetail(){
+  const r=recList[selIdx],x=r.slice(0,8),e=evaluate(x);
+  $('detail').innerHTML=`<h3>Selected mix: rank ${selIdx+1}${selIdx===0?' (recommended)':''}</h3>
+  <div class="mini">${F.map((f,i)=>`<div>${f}<b>${f2(x[i])}</b></div>`).join('')}</div>
+  <div class="facts"><span><span>Lower bound strength:</span> <b style="color:var(--head)">${f1(e.lb)} MPa</b></span><span><span>90% interval:</span> ${f1(e.lb)} – ${f1(e.ub)} MPa</span><span><span>Applicability domain:</span> <b style="color:${e.inAD?'var(--ok)':'var(--warn)'}">${e.inAD?'Within domain':'Outside domain'}</b></span><span><span>Cost:</span> Rs ${f0(e.cost)}/m³</span><span><span>Embodied CO<sub>2</sub>:</span> ${f1(e.co2)} kg/m³</span><span><span>w/b:</span> ${f2(e.wb)}</span></div>`;
+}
+
+function renderCompare(){
+  const x=cur,e=evaluate(x);
+  $('cmp-title').innerHTML=`SCM-blended mixture vs. iso-strength OPC concrete (same lower bound strength, ${f1(e.lb)} MPa)`;
+  const c=D.opc.filter(r=>r[8]>=e.lb);
+  if(!e.inAD){$('cmp').innerHTML=`<div class="warn">The current mix (${curLabel}) is outside the applicability domain, so it cannot be compared reliably.</div>`;return}
+  if(!c.length){const om=Math.max(...D.opc.map(r=>r[8]));$('cmp').innerHTML=`<div class="panel" style="border-color:var(--acc);background:var(--tint)"><h3>No OPC-only equivalent at ${f1(e.lb)} MPa</h3><p style="margin:0;font-size:14.5px">The OPC-only counterfactual front was optimised under the same 23 constraints as the SCM-blended front, including the cement limit of 450 kg/m³ (IS 456, cl. 8.2.4.2) and the applicability domain. Under these constraints the strongest OPC-only mixture reaches a lower bound strength of <b>${f1(om)} MPa</b>. A lower bound strength of ${f1(e.lb)} MPa is therefore reached only by SCM-blended mixtures, and no iso-strength carbon comparison is possible. Select a mix with a lower bound strength of ${f1(om)} MPa or less to compare with OPC.</p></div>`;return}
+  const t=c.reduce((a,b)=>b[10]<a[10]?b:a),ox=t.slice(0,8),o=evaluate(ox);
+  const red=(t[10]-e.co2)/t[10]*100,cred=(t[9]-e.cost)/t[9]*100,cl=Math.max(x[0],ox[0]),em=Math.max(e.co2,t[10]);
+  const row=(a,b,c)=>`<tr><td>${a}</td><td>${b}</td><td>${c}</td></tr>`;
+  $('cmp').innerHTML=`<p class="note" style="margin:-6px 0 14px">Comparing ${curLabel}. The OPC mixture is the carbon-minimal Portland-cement concrete on the counterfactual front with the same or higher lower bound strength.</p>
+  <div class="grid" style="grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)">
+    <div class="scroll"><table><thead><tr><th>Quantity</th><th>SCM-blended</th><th>OPC-only</th></tr></thead><tbody>
+    ${row('Cement (clinker)',f1(x[0]),f1(ox[0]))}${row('Fly ash + silica fume + GGBFS',f1(x[4]+x[5]+x[6]),f1(ox[4]+ox[5]+ox[6]))}${row('Total binder',f1(e.b),f1(o.b))}${row('Water-to-binder ratio',e.wb.toFixed(3),o.wb.toFixed(3))}${row('Predicted strength (MPa)',f1(e.p),f1(o.p))}${row('Lower bound strength, CS<sub>LB</sub> (MPa)',f1(e.lb),f1(t[8]))}${row('Material cost (Rs/m³)',f0(e.cost),f0(t[9]))}${row('Embodied CO<sub>2</sub> (kg/m³)',f1(e.co2),f1(t[10]))}${row('Carbon intensity (kg CO<sub>2</sub>/m³/MPa)',f2(e.co2/e.lb),f2(t[10]/e.lb))}
+    </tbody></table></div>
+    <div class="stack-gap">
+      <div class="two"><div class="card key"><p>Embodied CO<sub>2</sub> reduction</p><div class="v">${f1(red)}%</div></div><div class="card"><p>Material cost ${cred>=0?'reduction':'increase'}</p><div class="v">${f1(Math.abs(cred))}%</div></div></div>
+      <div class="panel"><h3>Embodied CO<sub>2</sub> (kg/m³)</h3>
+        <div class="hbar"><span>SCM-blended</span><div style="width:${(e.co2/em*100).toFixed(1)}%;background:var(--bar)"></div><span>${f1(e.co2)}</span></div>
+        <div class="hbar"><span>OPC-only</span><div style="width:${(t[10]/em*100).toFixed(1)}%;background:var(--grey)"></div><span>${f1(t[10])}</span></div>
+        <h3 style="margin-top:14px">Clinker content (kg/m³)</h3>
+        <div class="hbar"><span>SCM-blended</span><div style="width:${(x[0]/cl*100).toFixed(1)}%;background:var(--bar)"></div><span>${f1(x[0])}</span></div>
+        <div class="hbar"><span>OPC-only</span><div style="width:${(ox[0]/cl*100).toFixed(1)}%;background:var(--grey)"></div><span>${f1(ox[0])}</span></div>
+      </div>
+      <p class="note" style="margin:0">Embodied carbon from process-based cradle-to-gate LCA (SimaPro 10.2, Ecoinvent 3.11, ReCiPe 2016 Midpoint (H)).</p>
+    </div>
+  </div>`;
+}
+
+function route(){
+  const v=['check','recommend','compare'].includes(location.hash.slice(1))?location.hash.slice(1):'check';
+  ['check','recommend','compare'].forEach(k=>{$('v-'+k).hidden=k!==v;$('t-'+k).toggleAttribute('aria-current',k===v);if(k===v)$('t-'+k).setAttribute('aria-current','page')});
+  if(v==='compare')renderCompare();
+}
+
+$('mixform').addEventListener('submit',ev=>{ev.preventDefault();renderCheck()});
+$('reset').addEventListener('click',()=>{setFields(REC);renderCheck()});
+$('recform').addEventListener('submit',ev=>{ev.preventDefault();renderRecommend()});
+document.querySelectorAll('input[name=pr]').forEach(el=>el.addEventListener('change',renderRecommend));
+$('rec-body').addEventListener('click',ev=>{const tr=ev.target.closest('tr[data-i]');if(!tr)return;selIdx=+tr.dataset.i;drawRecTable();drawDetail()});
+$('tocompare').addEventListener('click',()=>{if(!recList.length)return;cur=recList[selIdx].slice(0,8);curLabel=`rank ${selIdx+1} from Recommend a Mix`;location.hash='#compare'});
+$('tocheck').addEventListener('click',()=>{if(!recList.length)return;setFields(recList[selIdx].slice(0,8));renderCheck();location.hash='#check'});
+addEventListener('hashchange',route);
+
+Promise.all([fetch('model.json').then(r=>r.json()),fetch('data.json').then(r=>r.json())]).then(([m,d])=>{
+  M=m;D=d;$('loading').hidden=true;buildFields();renderCheck();renderRecommend();cur=REC.slice();curLabel='the recommended mixture';route();
+}).catch(()=>{$('loading').textContent='The model files could not be loaded. Please reload the page.'});
+}
+</script>
+</body>
+</html>
