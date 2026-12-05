@@ -146,8 +146,8 @@ footer b{color:var(--head)}
         <fieldset>
           <legend>Selection priority</legend>
           <label class="radio"><input type="radio" name="pr" value="bal" checked> Balanced (TOPSIS)</label>
-          <label class="radio"><input type="radio" name="pr" value="cost"> Lowest cost</label>
-          <label class="radio"><input type="radio" name="pr" value="co2"> Lowest embodied CO<sub>2</sub></label>
+          <label class="radio"><input type="radio" name="pr" value="cost"> <span>Lowest cost</span></label>
+          <label class="radio"><input type="radio" name="pr" value="co2"> <span>Lowest embodied CO<sub>2</sub></span></label>
         </fieldset>
         <div class="btns"><button class="pri" type="submit">Find mixtures</button></div>
       </form>
@@ -249,7 +249,7 @@ function renderCompare(){
   $('cmp').innerHTML=`<p class="note" style="margin:-6px 0 14px">Comparing ${curLabel}. The OPC mixture is the carbon-minimal Portland-cement concrete on the counterfactual front with the same or higher lower bound strength.</p>
   <div class="grid" style="grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)">
     <div class="scroll"><table><thead><tr><th>Quantity</th><th>SCM-blended</th><th>OPC-only</th></tr></thead><tbody>
-    ${row('Cement (clinker)',f1(x[0]),f1(ox[0]))}${row('Fly ash + silica fume + GGBFS',f1(x[4]+x[5]+x[6]),f1(ox[4]+ox[5]+ox[6]))}${row('Total binder',f1(e.b),f1(o.b))}${row('Water-to-binder ratio',e.wb.toFixed(3),o.wb.toFixed(3))}${row('Predicted strength (MPa)',f1(e.p),f1(o.p))}${row('Lower bound strength, CS<sub>LB</sub> (MPa)',f1(e.lb),f1(t[8]))}${row('Material cost (Rs/m³)',f0(e.cost),f0(t[9]))}${row('Embodied CO<sub>2</sub> (kg/m³)',f1(e.co2),f1(t[10]))}${row('Carbon intensity (kg CO<sub>2</sub>/m³/MPa)',f2(e.co2/e.lb),f2(t[10]/e.lb))}
+    ${row('Cement (clinker)',f1(x[0]),f1(ox[0]))}${row('Fly ash + silica fume + GGBFS',f1(x[4]+x[5]+x[6]),f1(ox[4]+ox[5]+ox[6]))}${row('Total binder',f1(e.b),f1(o.b))}${row('Water-to-binder ratio',e.wb.toFixed(3),o.wb.toFixed(3))}${row('Predicted strength (MPa)',f1(e.p),f1(o.p))}${row('Lower bound strength, CS<sub>LB</sub> (MPa)',f1(e.lb),f1(t[8]))}${row('Material cost (Rs/m³)',f0(e.cost),f0(t[9]))}${row('Embodied CO<sub>2</sub> (kg/m³)',f1(e.co2),f1(t[10]))}${row('Carbon intensity (kg CO<sub>2</sub>/m³/MPa)',f2(e.co2/e.lb),f2(t[10]/t[8]))}
     </tbody></table></div>
     <div class="stack-gap">
       <div class="two"><div class="card key"><p>Embodied CO<sub>2</sub> reduction</p><div class="v">${f1(red)}%</div></div><div class="card"><p>Material cost ${cred>=0?'reduction':'increase'}</p><div class="v">${f1(Math.abs(cred))}%</div></div></div>
